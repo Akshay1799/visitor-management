@@ -31,7 +31,7 @@ export function Shell({ nav, roles, children }: { nav: NavItem[]; roles: Role[];
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [open]);
   useEffect(() => setOpen(false), [path]);
-  if (!ready || !allowed || !user) return <div className="p-8 text-sub" role="status">Loading…</div>;
+  if (!ready || !allowed || !user) return <div className="flex min-h-screen items-center justify-center p-8 text-sub" role="status">Loading…</div>;
   return (
     <div className="flex min-h-screen">
       <aside id="app-navigation" className={`fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-side text-slate-200 transition-transform md:static md:translate-x-0 ${open ? '' : '-translate-x-full'}`}>
@@ -52,7 +52,6 @@ export function Shell({ nav, roles, children }: { nav: NavItem[]; roles: Role[];
         <header className="flex h-14 items-center gap-3 border-b border-line bg-white px-4">
           <button type="button" className="md:hidden" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="app-navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
           {gate && <span className="rounded bg-primary px-2 py-0.5 text-xs font-medium text-white">{gate.name}</span>}
-          <span className="ml-auto rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-warn">Demo environment</span>
         </header>
         <main className="min-w-0 p-4 md:p-6">{children}</main>
       </div>

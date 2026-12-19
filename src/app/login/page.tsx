@@ -20,9 +20,12 @@ export default function Login() {
     const u = users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
     if (!u || pw !== DEMO_PASSWORD) return setErr('Incorrect email or password.');
     if (u.status !== 'ACTIVE') return setErr('This account is inactive. Contact an administrator.');
-    const result = recordLogin(u.id);
-    if (!result.ok) return setErr(result.msg);
-    login(u.id); router.replace(homeFor(u));
+    login(u.id);
+    router.replace(homeFor(u));
+    window.setTimeout(() => {
+      const result = recordLogin(u.id);
+      if (!result.ok) console.error(`Sign-in succeeded, but login activity could not be saved: ${result.msg}`);
+    }, 0);
   };
   return (
     <div className="flex min-h-screen items-center justify-center p-4">

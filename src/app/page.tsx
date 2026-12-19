@@ -15,5 +15,5 @@ export default function RootPage() {
     router.replace(user?.status === 'ACTIVE' ? homeFor(user) : '/login');
   }, [ready, user, router]);
 
-  return <div className="p-8 text-sub" role="status" aria-live="polite">Loading…</div>;
+  return <div className="flex min-h-screen items-center justify-center p-8 text-sub" role="status" aria-live="polite">Loading…</div>;
 }

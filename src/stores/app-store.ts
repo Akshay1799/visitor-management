@@ -77,8 +77,8 @@ export const useApp = create<Store>()(
   persist(
     (set, get) => {
       // Every mutation: re-read latest persisted state -> validate -> one atomic set -> notify other tabs.
-      const commit = (fn: (d: DB) => DB | string): Res => {
-        refresh();
+      const commit = (fn: (d: DB) => DB | string, refreshBeforeCommit = true): Res => {
+        if (refreshBeforeCommit) refresh();
         const cur = pickDB(get());
         const out = fn(cur);
         if (typeof out === 'string') return out.startsWith('DUP:') ? { ok: false, msg: out.slice(4), dup: true } : { ok: false, msg: out };
@@ -246,7 +246,7 @@ export const useApp = create<Store>()(
           const timestamp = now();
           return { ...d, users: d.users.map((x) => x.id === userId ? { ...x, lastLoginAt: timestamp, updatedAt: timestamp } : x),
             audit: log(d, user, 'LOGIN', `${user.fullName} signed in.`, user.assignedGateId) };
-        }),
+        }, false),
         decideClearance: (u, id, status, remarks) => commit((d) => {
           const actor = activeAdmin(d, u);
           if (!actor) return 'You are not authorized to perform this action.';
