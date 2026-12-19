@@ -76,9 +76,8 @@ let refresh: () => void = () => {};
 export const useApp = create<Store>()(
   persist(
     (set, get) => {
-      // Every mutation: re-read latest persisted state -> validate -> one atomic set -> notify other tabs.
-      const commit = (fn: (d: DB) => DB | string, refreshBeforeCommit = true): Res => {
-        if (refreshBeforeCommit) refresh();
+      // Validate against the hydrated in-memory state, persist once, and notify other tabs.
+      const commit = (fn: (d: DB) => DB | string): Res => {
         const cur = pickDB(get());
         const out = fn(cur);
         if (typeof out === 'string') return out.startsWith('DUP:') ? { ok: false, msg: out.slice(4), dup: true } : { ok: false, msg: out };
@@ -246,7 +245,7 @@ export const useApp = create<Store>()(
           const timestamp = now();
           return { ...d, users: d.users.map((x) => x.id === userId ? { ...x, lastLoginAt: timestamp, updatedAt: timestamp } : x),
             audit: log(d, user, 'LOGIN', `${user.fullName} signed in.`, user.assignedGateId) };
-        }, false),
+        }),
         decideClearance: (u, id, status, remarks) => commit((d) => {
           const actor = activeAdmin(d, u);
           if (!actor) return 'You are not authorized to perform this action.';
@@ -298,6 +297,11 @@ export const useApp = create<Store>()(
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => pickDB(s) as Store,
+      merge: (persistedState, currentState) => {
+        const saved = persistedState as Partial<DB> | undefined;
+        if (typeof saved?.rev === 'number' && saved.rev <= currentState.rev) return currentState;
+        return { ...currentState, ...saved };
+      },
       migrate: (persistedState) => {
         const seed = buildSeed();
         const saved = persistedState && typeof persistedState === 'object' ? persistedState as Partial<DB> : {};
@@ -333,7 +337,7 @@ refresh = () => void useApp.persist.rehydrate();
 export function startSync() {
   channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('pam-sync') : null;
   if (channel) channel.onmessage = refresh;
-  const onStorage = (e: StorageEvent) => { if (e.key === KEY) refresh(); };
+  const onStorage = (e: StorageEvent) => { if (!channel && e.key === KEY) refresh(); };
   const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
   window.addEventListener('storage', onStorage);
   document.addEventListener('visibilitychange', onVis);
